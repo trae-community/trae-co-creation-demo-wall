@@ -9,6 +9,8 @@ services:
         - COS_BUCKET=${COS_BUCKET}
         - COS_REGION=${COS_REGION}
         - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
+        - NEXT_PUBLIC_CODE_BLIND_BOX_ENABLED=${NEXT_PUBLIC_CODE_BLIND_BOX_ENABLED:-true}
+        - NEXT_PUBLIC_BLIND_BOX_EDITION=${NEXT_PUBLIC_BLIND_BOX_EDITION:-1024}
     ports:
       - "3000:3000"
     environment:
@@ -22,6 +24,8 @@ services:
       - COS_REGION=${COS_REGION}
       - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
       - NEXTAUTH_URL=${NEXTAUTH_URL}
+      - NEXT_PUBLIC_CODE_BLIND_BOX_ENABLED=${NEXT_PUBLIC_CODE_BLIND_BOX_ENABLED:-true}
+      - NEXT_PUBLIC_BLIND_BOX_EDITION=${NEXT_PUBLIC_BLIND_BOX_EDITION:-1024}
       - AUTH_TRUST_HOST=true
       - RUN_DB_INIT=false
     depends_on:
@@ -41,6 +45,8 @@ services:
         - COS_BUCKET=${COS_BUCKET}
         - COS_REGION=${COS_REGION}
         - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
+        - NEXT_PUBLIC_CODE_BLIND_BOX_ENABLED=${NEXT_PUBLIC_CODE_BLIND_BOX_ENABLED:-true}
+        - NEXT_PUBLIC_BLIND_BOX_EDITION=${NEXT_PUBLIC_BLIND_BOX_EDITION:-1024}
     environment:
       - NODE_ENV=production
       - DATABASE_URL=postgresql://postgres:postgres@db:5432/trae_demo_wall?schema=public&connection_limit=20&pool_timeout=20&connect_timeout=10
@@ -52,6 +58,8 @@ services:
       - COS_REGION=${COS_REGION}
       - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
       - NEXTAUTH_URL=${NEXTAUTH_URL}
+      - NEXT_PUBLIC_CODE_BLIND_BOX_ENABLED=${NEXT_PUBLIC_CODE_BLIND_BOX_ENABLED:-true}
+      - NEXT_PUBLIC_BLIND_BOX_EDITION=${NEXT_PUBLIC_BLIND_BOX_EDITION:-1024}
       - AUTH_TRUST_HOST=true
       - RUN_DB_INIT=true
       - START_SERVER=false
