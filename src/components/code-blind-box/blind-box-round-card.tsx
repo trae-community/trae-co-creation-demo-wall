@@ -5,6 +5,8 @@ import { cn } from '@/lib/utils';
 import { blindBoxAssets } from '@/lib/code-blind-box';
 import type { BlindBoxDraw } from '@/lib/code-blind-box/types';
 
+const WORD_CHIP_CLASSES = ['bg-[#cbfdfd]', 'bg-[#78ccfc]', 'bg-[#9dffc8]'] as const;
+
 type BlindBoxRoundCardProps = {
   draw: BlindBoxDraw;
   roundLabel: string;
@@ -62,16 +64,19 @@ export function BlindBoxRoundCard({
       </div>
       <div className="relative z-[1] flex flex-col gap-2">
         <div className="flex flex-wrap gap-2">
-          <span className="rounded-lg bg-[#cbfdfd] px-3.5 py-1.5 text-lg font-medium text-[#1f221b]">
-            {draw.themeWord}
-          </span>
-          <span className="rounded-lg bg-[#78ccfc] px-3.5 py-1.5 text-lg font-medium text-[#1f221b]">
-            {draw.functionWord}
-          </span>
+          {draw.words.map((word, index) => (
+            <span
+              key={`${index}-${word}`}
+              className={cn(
+                'rounded-lg px-3.5 py-1.5 font-medium text-[#1f221b]',
+                draw.words.length === 1 ? 'text-xl' : 'text-lg',
+                WORD_CHIP_CLASSES[index % WORD_CHIP_CLASSES.length]
+              )}
+            >
+              {word}
+            </span>
+          ))}
         </div>
-        <span className="inline-flex w-fit rounded-lg bg-[#9dffc8] px-3.5 py-1.5 text-lg font-medium text-[#1f221b]">
-          {draw.styleWord}
-        </span>
       </div>
       <p
         className={cn(

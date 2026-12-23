@@ -5,6 +5,10 @@ import { getAuthUser, isRoot } from '@/lib/auth';
 import { isAuthResponse, requireRoot } from '@/lib/api-auth';
 import { CRUD_QUERY_PARAMS } from '@/lib/crud';
 import {
+  getBlindBoxEdition,
+  isBlindBoxEditionId,
+} from '@/lib/code-blind-box/editions';
+import {
   listBlindBoxDrawsForAdmin,
   resetBlindBoxDraw,
 } from '@/lib/code-blind-box/repository';
@@ -13,12 +17,10 @@ function mapBlindBoxDrawRow(row: Awaited<
   ReturnType<typeof listBlindBoxDrawsForAdmin>
 >['rows'][number]) {
   const set2 =
-    row.themeWord2 && row.functionWord2 && row.styleWord2
+    Array.isArray(row.option2Words) && row.option2Words.length > 0 && row.drawnAt2
       ? {
-          theme: row.themeWord2,
-          function: row.functionWord2,
-          style: row.styleWord2,
-          drawnAt: row.drawnAt2?.toISOString() ?? null,
+          words: row.option2Words as string[],
+          drawnAt: row.drawnAt2.toISOString(),
         }
       : null;
 
@@ -27,10 +29,9 @@ function mapBlindBoxDrawRow(row: Awaited<
     userId: row.userId.toString(),
     username: row.user.username,
     email: row.user.email,
+    edition: row.edition,
     set1: {
-      theme: row.themeWord1,
-      function: row.functionWord1,
-      style: row.styleWord1,
+      words: Array.isArray(row.option1Words) ? (row.option1Words as string[]) : [],
       drawnAt: row.drawnAt1.toISOString(),
     },
     set2,
@@ -54,8 +55,10 @@ export async function GET(req: NextRequest) {
     Math.max(1, parseInt(searchParams.get(CRUD_QUERY_PARAMS.pageSize) || '20', 10))
   );
   const query = searchParams.get(CRUD_QUERY_PARAMS.query) || '';
+  const filter = searchParams.get(CRUD_QUERY_PARAMS.filter);
+  const edition = isBlindBoxEditionId(filter) ? filter : undefined;
 
-  const { rows, total } = await listBlindBoxDrawsForAdmin({ page, pageSize, query });
+  const { rows, total } = await listBlindBoxDrawsForAdmin({ page, pageSize, query, edition });
 
   return NextResponse.json({
     items: rows.map(mapBlindBoxDrawRow),
@@ -74,11 +77,16 @@ export async function DELETE(req: NextRequest) {
   if (!userIdRaw || !/^\d+$/.test(userIdRaw)) {
     return NextResponse.json({ error: '缺少有效的 userId' }, { status: 400 });
   }
+  const editionRaw = searchParams.get('edition')?.trim();
+  if (!isBlindBoxEditionId(editionRaw)) {
+    return NextResponse.json({ error: '缺少有效的活动版本' }, { status: 400 });
+  }
+  const edition = getBlindBoxEdition(editionRaw);
 
   const userId = BigInt(userIdRaw);
 
   try {
-    await resetBlindBoxDraw(userId);
+    await resetBlindBoxDraw(userId, edition.id);
     await writeOperationLog({
       operatorId: operator?.userId,
       module: 'code_blind_box',

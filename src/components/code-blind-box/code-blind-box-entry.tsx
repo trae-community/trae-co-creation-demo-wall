@@ -11,6 +11,7 @@ import {
   blindBoxAssets,
   emptyBlindBoxSession,
   fetchBlindBoxSession,
+  getActiveBlindBoxEdition,
   isCodeBlindBoxEnabled,
 } from '@/lib/code-blind-box';
 import type { BlindBoxSession } from '@/lib/code-blind-box/types';
@@ -43,7 +44,8 @@ export function CodeBlindBoxEntry() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { status } = useSession();
-  const t = useTranslations('CodeBlindBox');
+  const edition = getActiveBlindBoxEdition();
+  const t = useTranslations(edition.copyNamespace);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [loginPromptOpen, setLoginPromptOpen] = useState(false);

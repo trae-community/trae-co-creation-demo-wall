@@ -20,33 +20,41 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { CRUD_QUERY_PARAMS } from '@/lib/crud'
+import {
+  BLIND_BOX_EDITIONS,
+  BLIND_BOX_EDITION_IDS,
+  type BlindBoxEditionId,
+} from '@/lib/code-blind-box/editions'
 import { Link, usePathname } from '@/lib/language/navigation'
 import { useFeedback } from '@/lib/use-feedback'
 
 type WordSetRow = {
-  theme: string
-  function: string
-  style: string
+  words: string[]
   drawnAt: string
 }
-
-type WordSetRowOptional = WordSetRow & { drawnAt: string | null }
 
 interface BlindBoxDrawItem {
   id: string
   userId: string
   username: string
   email: string
+  edition: string
   set1: WordSetRow
-  set2: WordSetRowOptional | null
+  set2: WordSetRow | null
   chosenSlot: number | null
   confirmed: boolean
   workId: string | null
   workTitle: string | null
 }
 
-function formatWordSet(set: Pick<WordSetRow, 'theme' | 'function' | 'style'>) {
-  return `${set.theme} / ${set.function} / ${set.style}`
+type EditionFilter = 'all' | BlindBoxEditionId
+
+function formatWordSet(set: Pick<WordSetRow, 'words'>) {
+  return set.words.join(' / ')
+}
+
+function editionLabel(edition: string) {
+  return BLIND_BOX_EDITIONS[edition as BlindBoxEditionId]?.label ?? edition
 }
 
 export default function CodeBlindBoxConsolePage() {
@@ -55,6 +63,7 @@ export default function CodeBlindBoxConsolePage() {
   const [items, setItems] = useState<BlindBoxDrawItem[]>([])
   const [totalItems, setTotalItems] = useState(0)
   const [searchTerm, setSearchTerm] = useState('')
+  const [editionFilter, setEditionFilter] = useState<EditionFilter>('all')
   const [currentPage, setCurrentPage] = useState(1)
   const [resettingUserId, setResettingUserId] = useState<string | null>(null)
   const [resetTarget, setResetTarget] = useState<BlindBoxDrawItem | null>(null)
@@ -69,6 +78,7 @@ export default function CodeBlindBoxConsolePage() {
         [CRUD_QUERY_PARAMS.page]: String(currentPage),
         [CRUD_QUERY_PARAMS.pageSize]: String(pageSize),
         [CRUD_QUERY_PARAMS.query]: searchTerm,
+        [CRUD_QUERY_PARAMS.filter]: editionFilter,
       })
       const res = await fetch(`/api/console/code-blind-box?${params.toString()}`)
       if (!res.ok) {
@@ -84,7 +94,7 @@ export default function CodeBlindBoxConsolePage() {
     } finally {
       setIsLoading(false)
     }
-  }, [currentPage, pageSize, searchTerm, showFeedback])
+  }, [currentPage, pageSize, searchTerm, editionFilter, showFeedback])
 
   useEffect(() => {
     fetchDraws()
@@ -92,7 +102,7 @@ export default function CodeBlindBoxConsolePage() {
 
   useEffect(() => {
     setCurrentPage(1)
-  }, [searchTerm])
+  }, [searchTerm, editionFilter])
 
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize))
   const current = Math.min(currentPage, totalPages)
@@ -103,7 +113,11 @@ export default function CodeBlindBoxConsolePage() {
     if (!resetTarget) return
     try {
       setResettingUserId(resetTarget.userId)
-      const res = await fetch(`/api/console/code-blind-box?userId=${resetTarget.userId}`, {
+      const params = new URLSearchParams({
+        userId: resetTarget.userId,
+        edition: resetTarget.edition,
+      })
+      const res = await fetch(`/api/console/code-blind-box?${params.toString()}`, {
         method: 'DELETE',
       })
       if (!res.ok) {
@@ -122,11 +136,16 @@ export default function CodeBlindBoxConsolePage() {
     }
   }, [resetTarget, fetchDraws, showFeedback])
 
-  const hasActiveFilters = Boolean(searchTerm)
+  const hasActiveFilters = Boolean(searchTerm) || editionFilter !== 'all'
   const resetFilters = () => {
     setSearchTerm('')
+    setEditionFilter('all')
     setCurrentPage(1)
   }
+  const editionFilterOptions = [
+    { value: 'all', label: '全部版本' },
+    ...BLIND_BOX_EDITION_IDS.map((id) => ({ value: id, label: BLIND_BOX_EDITIONS[id].label })),
+  ]
 
   return (
     <div className="space-y-6 relative min-h-[500px]">
@@ -143,10 +162,10 @@ export default function CodeBlindBoxConsolePage() {
         searchPlaceholder="搜索用户 ID、用户名、邮箱..."
         searchValue={searchTerm}
         onSearchChange={setSearchTerm}
-        filterValue="all"
-        filterOptions={[]}
-        onFilterChange={() => {}}
-        filterPlaceholder="筛选"
+        filterValue={editionFilter}
+        filterOptions={editionFilterOptions}
+        onFilterChange={(value) => setEditionFilter(value as EditionFilter)}
+        filterPlaceholder="活动版本"
         hasActiveFilters={hasActiveFilters}
         onReset={resetFilters}
         resetLabel={tConsole('filterReset')}
@@ -178,6 +197,7 @@ export default function CodeBlindBoxConsolePage() {
                         {item.username}
                       </Link>
                       <span className="text-xs text-muted-foreground font-mono">ID {item.userId}</span>
+                      <Badge variant="secondary">{editionLabel(item.edition)}</Badge>
                       {item.chosenSlot != null ? (
                         <Badge>已确认 · 第 {item.chosenSlot} 套</Badge>
                       ) : (
@@ -271,7 +291,8 @@ export default function CodeBlindBoxConsolePage() {
             <DialogDescription asChild>
               <div className="space-y-2 text-sm text-muted-foreground pt-1">
                 <p>
-                  将删除用户「{resetTarget?.username || resetTarget?.userId}」的抽卡与命题确认数据，对方可重新抽卡。
+                  将删除用户「{resetTarget?.username || resetTarget?.userId}」在「
+                  {resetTarget ? editionLabel(resetTarget.edition) : ''}」中的抽卡与命题确认数据，对方可重新抽卡。
                 </p>
                 <p className="text-amber-600/90 dark:text-amber-400/90">
                   此操作不可恢复，请再次确认是否继续。

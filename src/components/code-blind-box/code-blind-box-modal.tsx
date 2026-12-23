@@ -6,11 +6,13 @@ import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/di
 import { BlindBoxDialog, BlindBoxDialogClose, BlindBoxDialogContent } from './blind-box-dialog';
 import { cn } from '@/lib/utils';
 import { confirmBlindBoxChoice, drawBlindBoxSet } from '@/lib/code-blind-box/api-client';
+import { getActiveBlindBoxEdition } from '@/lib/code-blind-box/editions';
 import type { BlindBoxDraw, BlindBoxSession } from '@/lib/code-blind-box/types';
 import type { BlindBoxDimension } from '@/lib/code-blind-box/words';
 import { BlindBoxCard } from './blind-box-card';
 import { BlindBoxActionButton } from './blind-box-action-button';
 import { BlindBoxRoundCard } from './blind-box-round-card';
+import { BlindBoxSingleCard } from './blind-box-single-card';
 import {
   blindBoxFooterHintClass,
   blindBoxShellClass,
@@ -28,12 +30,14 @@ type CodeBlindBoxModalProps = {
   onSessionChange: (session: BlindBoxSession) => void;
 };
 
+/** 词池顺序：主题 / 功能 / 风格（1024 三卡）；其余版本按词池顺序渲染通用卡 */
 const CARD_ORDER: BlindBoxDimension[] = ['theme', 'function', 'style'];
 const LOCK_MIN_DURATION_MS = 2000;
 const LOCK_FINISH_MS = 520;
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const pad2 = (n: number) => String(n).padStart(2, '0');
+const allCardIndexes = (count: number) => new Set(Array.from({ length: count }, (_, i) => i));
 
 type InlineErrorKind = 'draw' | 'confirm' | null;
 
@@ -50,11 +54,14 @@ export function CodeBlindBoxModal({
   session,
   onSessionChange,
 }: CodeBlindBoxModalProps) {
-  const t = useTranslations('CodeBlindBox');
+  const edition = getActiveBlindBoxEdition();
+  const t = useTranslations(edition.copyNamespace);
+  const cardCount = edition.wordPools.length;
+  const cardIndexes = Array.from({ length: cardCount }, (_, i) => i);
 
   const [phase, setPhase] = useState<Phase>('flipping');
   const [activeDraw, setActiveDraw] = useState<BlindBoxDraw | null>(null);
-  const [flipped, setFlipped] = useState<Set<BlindBoxDimension>>(new Set());
+  const [flipped, setFlipped] = useState<Set<number>>(new Set());
   const [phaseLocked, setPhaseLocked] = useState(false);
   const [isDrawing, setIsDrawing] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
@@ -81,26 +88,26 @@ export function CodeBlindBoxModal({
       const chosen = next.options.find((item) => item.slot === next.chosenSlot) ?? null;
       setActiveDraw(chosen);
       setChosenDraw(chosen);
-      setFlipped(new Set(['theme', 'function', 'style']));
+      setFlipped(allCardIndexes(cardCount));
       setPhaseLocked(true);
       return;
     }
     if (nextPhase === 'after-second') {
       setActiveDraw(next.options[1] ?? next.options[0] ?? null);
-      setFlipped(new Set(['theme', 'function', 'style']));
+      setFlipped(allCardIndexes(cardCount));
       setPhaseLocked(true);
       return;
     }
     if (nextPhase === 'after-first') {
       setActiveDraw(next.options[0] ?? null);
-      setFlipped(new Set(['theme', 'function', 'style']));
+      setFlipped(allCardIndexes(cardCount));
       setPhaseLocked(true);
       return;
     }
     setActiveDraw(null);
     setFlipped(new Set());
     setPhaseLocked(false);
-  }, []);
+  }, [cardCount]);
 
   const wasOpenRef = useRef(false);
   useEffect(() => {
@@ -110,7 +117,7 @@ export function CodeBlindBoxModal({
     applyOpenState(session);
   }, [open, session, applyOpenState]);
 
-  const allFlipped = flipped.size === 3;
+  const allFlipped = cardCount > 0 && flipped.size === cardCount;
   const displayPhase =
     phase === 'flipping' && allFlipped && activeDraw
       ? activeDraw.slot === 2
@@ -154,11 +161,9 @@ export function CodeBlindBoxModal({
     return () => cancelAnimationFrame(raf);
   }, [isConfirming]);
 
-  const wordFor = (dimension: BlindBoxDimension) => {
+  const wordAt = (index: number) => {
     if (!activeDraw) return undefined;
-    if (dimension === 'theme') return activeDraw.themeWord;
-    if (dimension === 'function') return activeDraw.functionWord;
-    return activeDraw.styleWord;
+    return activeDraw.words[index];
   };
 
   const commitDraw = async (): Promise<BlindBoxDraw | null> => {
@@ -184,13 +189,13 @@ export function CodeBlindBoxModal({
     }
   };
 
-  const handleFlip = async (dimension: BlindBoxDimension) => {
-    if (phase !== 'flipping' || flipped.has(dimension)) return;
+  const handleFlip = async (index: number) => {
+    if (phase !== 'flipping' || flipped.has(index)) return;
     if (!activeDraw && !phaseLocked) {
       const result = await commitDraw();
       if (!result) return;
     }
-    setFlipped((prev) => new Set(prev).add(dimension));
+    setFlipped((prev) => new Set(prev).add(index));
   };
 
   const startSecondDraw = () => {
@@ -232,7 +237,7 @@ export function CodeBlindBoxModal({
       onSessionChange(next);
       setChosenDraw(picked);
       setActiveDraw(picked);
-      setFlipped(new Set(['theme', 'function', 'style']));
+      setFlipped(allCardIndexes(cardCount));
       setPhase('readonly');
       setLockViewPhase(null);
       setPendingConfirmSlot(null);
@@ -252,11 +257,7 @@ export function CodeBlindBoxModal({
 
   const handleCopyPrompt = async () => {
     if (!displayDraw) return;
-    const text = t('promptPlain', {
-      styleWord: displayDraw.styleWord,
-      themeWord: displayDraw.themeWord,
-      functionWord: displayDraw.functionWord,
-    });
+    const text = t('promptPlain', edition.promptArgs(displayDraw.words));
     try {
       await navigator.clipboard.writeText(text);
       setCopyOk(true);
@@ -300,12 +301,14 @@ export function CodeBlindBoxModal({
   const blockClose = blockDismiss || isDrawing || isConfirming;
 
   const isChoosingView = uiPhase === 'choosing';
-  const showBrandTitle = !isReadonly && !isChoosingView;
+  const showBrandTitle = edition.brandHeader && !isReadonly && !isChoosingView;
   const headerTitle = isReadonly
     ? t('lockedTitle')
     : isChoosingView
       ? t('chooseTitle')
-      : t('title');
+      : edition.brandHeader
+        ? t('title')
+        : t('headerTitle');
   const showGenErrorSubtitle = inlineError === 'draw' && isFlippingCards;
   const subtitleAccent = isFlippingCards && !showGenErrorSubtitle;
 
@@ -414,19 +417,40 @@ export function CodeBlindBoxModal({
               ))}
             </div>
           ) : showKeycapCards ? (
-            <div className="mx-auto grid w-fit max-w-full grid-cols-3 gap-5">
-              {CARD_ORDER.map((dimension) => (
-                <BlindBoxCard
-                  key={dimension}
-                  dimension={dimension}
-                  word={wordFor(dimension)}
-                  flipped={flipped.has(dimension)}
-                  disabled={isDrawing || uiPhase !== 'flipping' || isConfirming}
-                  shaking={uiPhase === 'flipping' && !flipped.has(dimension) && !isDrawing}
-                  onFlip={() => handleFlip(dimension)}
-                />
-              ))}
-            </div>
+            cardCount === 1 ? (
+              <div className="mx-auto flex w-full max-w-[216px] justify-center">
+                {cardIndexes.map((index) => (
+                  <BlindBoxSingleCard
+                    key={index}
+                    label={t('keywordLabel')}
+                    hint={t('cardFlipHint')}
+                    word={wordAt(index)}
+                    flipped={flipped.has(index)}
+                    disabled={isDrawing || uiPhase !== 'flipping' || isConfirming}
+                    shaking={uiPhase === 'flipping' && !flipped.has(index) && !isDrawing}
+                    onFlip={() => handleFlip(index)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="mx-auto grid w-fit max-w-full grid-cols-3 gap-5">
+                {cardIndexes.map((index) => {
+                  const dimension = CARD_ORDER[index];
+                  if (!dimension) return null;
+                  return (
+                    <BlindBoxCard
+                      key={dimension}
+                      dimension={dimension}
+                      word={wordAt(index)}
+                      flipped={flipped.has(index)}
+                      disabled={isDrawing || uiPhase !== 'flipping' || isConfirming}
+                      shaking={uiPhase === 'flipping' && !flipped.has(index) && !isDrawing}
+                      onFlip={() => handleFlip(index)}
+                    />
+                  );
+                })}
+              </div>
+            )
           ) : null}
 
           </div>

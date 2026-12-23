@@ -6,6 +6,17 @@ export {
 } from './api-client';
 export { CODE_BLIND_BOX_MAX_DRAWS, isCodeBlindBoxEnabled } from './config';
 export {
+  BLIND_BOX_EDITIONS,
+  BLIND_BOX_EDITION_IDS,
+  getActiveBlindBoxEdition,
+  getActiveBlindBoxEditionId,
+  getBlindBoxEdition,
+  isBlindBoxEditionId,
+  resolveBlindBoxEditionId,
+  type BlindBoxEditionConfig,
+  type BlindBoxEditionId,
+} from './editions';
+export {
   blindBoxFooterHintClass,
   blindBoxShellClass,
   blindBoxSubtitleClass,
@@ -14,4 +25,4 @@ export {
 } from './typography';
 export { emptyBlindBoxSession, normalizeBlindBoxSession } from './session';
 export type { BlindBoxDraw, BlindBoxSession } from './types';
-export { drawRandomBlindBoxWords, pickRandomWord, type BlindBoxDimension } from './words';
+export { drawWordsFromPools, pickRandomWord, type BlindBoxDimension } from './words';

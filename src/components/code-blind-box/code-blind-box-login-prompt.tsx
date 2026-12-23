@@ -10,6 +10,7 @@ import {
   blindBoxSubtitleClass,
   blindBoxTitleClass,
 } from '@/lib/code-blind-box/typography';
+import { getActiveBlindBoxEdition } from '@/lib/code-blind-box/editions';
 import { cn } from '@/lib/utils';
 
 type CodeBlindBoxLoginPromptProps = {
@@ -23,7 +24,7 @@ export function CodeBlindBoxLoginPrompt({
   onOpenChange,
   onSignIn,
 }: CodeBlindBoxLoginPromptProps) {
-  const t = useTranslations('CodeBlindBox');
+  const t = useTranslations(getActiveBlindBoxEdition().copyNamespace);
 
   return (
     <BlindBoxDialog open={open} onOpenChange={onOpenChange}>

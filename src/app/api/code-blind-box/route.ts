@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAuthResponse, requireAuthUser } from '@/lib/api-auth';
 import { isCodeBlindBoxEnabled } from '@/lib/code-blind-box/config';
+import { getActiveBlindBoxEditionId } from '@/lib/code-blind-box/editions';
 import {
   confirmBlindBoxSlot,
   drawBlindBoxSet,
@@ -25,7 +26,7 @@ export async function GET() {
   }
 
   try {
-    const session = await getBlindBoxSession(user.userId);
+    const session = await getBlindBoxSession(user.userId, getActiveBlindBoxEditionId());
     return sessionResponse(session);
   } catch (error) {
     console.error('[API] code-blind-box GET failed:', error);
@@ -33,7 +34,7 @@ export async function GET() {
   }
 }
 
-/** 抽取下一套词（最多 2 套；已确认则不再抽） */
+/** 抽取下一组词（最多 2 组；已确认则不再抽） */
 export async function POST() {
   if (!isCodeBlindBoxEnabled()) return featureDisabled();
 
@@ -43,7 +44,7 @@ export async function POST() {
   }
 
   try {
-    const session = await drawBlindBoxSet(user.userId);
+    const session = await drawBlindBoxSet(user.userId, getActiveBlindBoxEditionId());
     return sessionResponse(session);
   } catch (error) {
     console.error('[API] code-blind-box draw failed:', error);
@@ -64,10 +65,10 @@ export async function PATCH(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const slot = Number(body.slot);
     if (slot !== 1 && slot !== 2) {
-      return NextResponse.json({ error: '请选择第 1 或第 2 套命题' }, { status: 400 });
+      return NextResponse.json({ error: '请选择第 1 或第 2 组命题' }, { status: 400 });
     }
 
-    const result = await confirmBlindBoxSlot(user.userId, slot);
+    const result = await confirmBlindBoxSlot(user.userId, getActiveBlindBoxEditionId(), slot);
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: result.status });
     }

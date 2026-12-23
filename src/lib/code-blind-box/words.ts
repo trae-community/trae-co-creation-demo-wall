@@ -130,16 +130,48 @@ export const CODE_BLIND_BOX_STYLE_WORDS = [
   '（可自定义）',
 ] as const;
 
+/** 年终版词库 — 单一词池，每组随机抽 1 个创作关键词 */
+export const NEW_YEAR_KEYWORDS = [
+  '年度足迹',
+  '高光时刻',
+  '回忆拼图',
+  '时间胶囊',
+  '未来来信',
+  '新年路书',
+  '心愿清单',
+  '目标进度',
+  '惊喜盲盒',
+  '开工仪式',
+  '年度关键词',
+  '年终报告',
+  '成长曲线',
+  '人生进度条',
+  '记忆相册',
+  '遗憾修复',
+  '能量补给',
+  '灵感收集',
+  '好运签筒',
+  '习惯养成',
+  '复盘助手',
+  '新年待办',
+  '生活重启',
+  '未来预告',
+  '年度成就墙',
+] as const;
+
 export type BlindBoxDimension = 'theme' | 'function' | 'style';
 
 export function pickRandomWord<T extends readonly string[]>(words: T): string {
   return words[Math.floor(Math.random() * words.length)]!;
 }
 
-export function drawRandomBlindBoxWords() {
-  return {
-    themeWord: pickRandomWord(CODE_BLIND_BOX_THEME_WORDS),
-    functionWord: pickRandomWord(CODE_BLIND_BOX_FUNCTION_WORDS),
-    styleWord: pickRandomWord(CODE_BLIND_BOX_STYLE_WORDS),
-  };
+/** 每个词池各抽 1 个词；exclude 用于单池版本第 2 组避免与第 1 组重复 */
+export function drawWordsFromPools(
+  pools: readonly (readonly string[])[],
+  exclude: readonly string[] = []
+): string[] {
+  return pools.map((pool) => {
+    const candidates = exclude.length > 0 ? pool.filter((word) => !exclude.includes(word)) : pool;
+    return pickRandomWord(candidates.length > 0 ? candidates : pool);
+  });
 }

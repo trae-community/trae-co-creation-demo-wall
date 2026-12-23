@@ -1,36 +1,23 @@
 'use client';
 
 import Image from 'next/image';
-import { blindBoxAssets } from '@/lib/code-blind-box';
+import { blindBoxAssets, getActiveBlindBoxEdition } from '@/lib/code-blind-box';
 import { cn } from '@/lib/utils';
 
 type TraeBaoMascotVariant = 'invite' | 'selected';
 
 type TraeBaoMascotProps = {
   className?: string;
-  /** invite: Asset/mascotInvite；selected: Asset/mascotSelected（手持「已锁定」牌） */
+  /** invite: 当前版本的抽卡前举牌图（1024 举 1024，年终举「码上好运」）；selected: 手持「已锁定」牌 */
   variant?: TraeBaoMascotVariant;
 };
 
-const MASCOT_ASSET: Record<
-  TraeBaoMascotVariant,
-  { src: string; width: number; height: number }
-> = {
-  invite: {
-    src: blindBoxAssets.mascotInvite,
-    width: 165,
-    height: 160,
-  },
-  selected: {
-    src: blindBoxAssets.mascotSelected,
-    width: 165,
-    height: 160,
-  },
-};
+const INVITE_SIZE = { width: 165, height: 160 };
 
 /** Figma「Asset / mascotInvite|mascotSelected / 用户定稿」165×160 */
 export function TraeBaoMascot({ className, variant = 'invite' }: TraeBaoMascotProps) {
-  const asset = MASCOT_ASSET[variant];
+  const edition = getActiveBlindBoxEdition();
+  const src = variant === 'selected' ? blindBoxAssets.mascotSelected : edition.mascotInvite;
   return (
     <div
       className={cn(
@@ -41,10 +28,10 @@ export function TraeBaoMascot({ className, variant = 'invite' }: TraeBaoMascotPr
     >
       <div className="relative h-full w-full animate-trae-bao-float">
         <Image
-          src={asset.src}
+          src={src}
           alt=""
-          width={asset.width}
-          height={asset.height}
+          width={INVITE_SIZE.width}
+          height={INVITE_SIZE.height}
           className="h-full w-full object-contain object-bottom"
           priority
           unoptimized

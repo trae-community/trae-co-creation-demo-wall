@@ -5,6 +5,8 @@ export const BLIND_BOX_PUBLIC_BASE = '/box';
 
 export const blindBoxAssets = {
   mascotInvite: `${BLIND_BOX_PUBLIC_BASE}/trae-bao.png`,
+  /** 年终版抽卡前：手举「码上好运」牌 */
+  mascotInviteGoodLuck: `${BLIND_BOX_PUBLIC_BASE}/trae-bao-goodluck.png`,
   mascotSelected: `${BLIND_BOX_PUBLIC_BASE}/trae-bao-selected.png`,
   bubbleTail: `${BLIND_BOX_PUBLIC_BASE}/bubble-tail.svg`,
   roundCardTexture: `${BLIND_BOX_PUBLIC_BASE}/round-card-texture.png`,
