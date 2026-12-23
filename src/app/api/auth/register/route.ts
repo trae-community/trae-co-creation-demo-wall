@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { hash } from 'bcryptjs'
 import { prisma } from '@/lib/prisma'
-import { writeAuthLog } from '@/lib/audit-log'
+import { writeCredentialsAuthLog } from '@/lib/audit-log'
 import { isEmailDomainBlocked } from '@/lib/ban'
 
 export async function POST(req: Request) {
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
 
     // 屏蔽黑名单邮箱域名注册（如 example.com 等批量小号常用域名）
     if (await isEmailDomainBlocked(email)) {
-      await writeAuthLog({
+      await writeCredentialsAuthLog({
         authType: 'sign_up',
         authStatus: 'failed',
         metadata: { email, username, reason: 'blocked_domain' },
@@ -66,12 +66,12 @@ export async function POST(req: Request) {
     }
 
     // Write auth log for registration
-    await writeAuthLog({
+    await writeCredentialsAuthLog({
       userId: user.id,
       authType: 'sign_up',
-      authChannel: 'credentials',
       authStatus: 'success',
       metadata: { email: user.email, username: user.username },
+      request: req,
     })
 
     return NextResponse.json({

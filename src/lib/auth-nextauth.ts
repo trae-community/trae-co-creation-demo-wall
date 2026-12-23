@@ -4,7 +4,7 @@ import Credentials from 'next-auth/providers/credentials'
 import { PrismaAdapter } from '@auth/prisma-adapter'
 import { compare } from 'bcryptjs'
 import { prisma } from './prisma'
-import { writeAuthLog } from './audit-log'
+import { writeCredentialsAuthLog } from './audit-log'
 import { isUserBanned } from './ban'
 import { getAuthSessionOptions, getPasswordSessionStamp } from './auth-session'
 
@@ -50,7 +50,7 @@ const authConfig = {
         }
 
         if (await isUserBanned(user.id)) {
-          await writeAuthLog({
+          await writeCredentialsAuthLog({
             userId: user.id,
             authType: 'sign_in',
             authStatus: 'failed',
@@ -109,10 +109,9 @@ const authConfig = {
   events: {
     async signIn({ user }) {
       if (user?.id) {
-        await writeAuthLog({
+        await writeCredentialsAuthLog({
           userId: user.id,
           authType: 'sign_in',
-          authChannel: 'credentials',
           authStatus: 'success',
           metadata: { email: user.email },
         })

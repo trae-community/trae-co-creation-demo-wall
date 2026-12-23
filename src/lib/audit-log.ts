@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { isTrustProxyEnabled, resolveClientIp } from '@/lib/client-ip'
+import { getInboundAuthRequest } from '@/lib/auth-request-context'
 
 type IdLike = bigint | number | string | null | undefined
 
@@ -32,31 +33,52 @@ type RequestLike = {
 }
 
 const getRequestMeta = (request?: RequestLike) => {
-  if (!request) {
+  const resolved = request ?? getInboundAuthRequest()
+  if (!resolved) {
     return {
       ipAddress: null,
       userAgent: null,
       requestMethod: null,
-      requestPath: null
+      requestPath: null,
+      ipTrusted: false,
+      ipForwardedFor: null as string | null,
     }
   }
 
-  const requestPath = request.nextUrl?.pathname
-    ? request.nextUrl.pathname
-    : request.url
-      ? new URL(request.url).pathname
+  const requestPath = resolved.nextUrl?.pathname
+    ? resolved.nextUrl.pathname
+    : resolved.url
+      ? new URL(resolved.url).pathname
       : null
 
-  const ip = resolveClientIp(request.headers)
+  const ip = resolveClientIp(resolved.headers)
 
   return {
     ipAddress: ip.address,
     ipTrusted: ip.trusted,
     ipForwardedFor: ip.forwardedFor,
-    userAgent: getHeaderValue(request.headers, 'user-agent'),
-    requestMethod: request.method || null,
-    requestPath
+    userAgent: getHeaderValue(resolved.headers, 'user-agent'),
+    requestMethod: resolved.method || null,
+    requestPath,
   }
+}
+
+/** 邮箱密码登录/注册：统一 channel 与 request 解析（含 NextAuth 入站上下文） */
+export async function writeCredentialsAuthLog(input: {
+  userId?: IdLike
+  authType: 'sign_in' | 'sign_up' | string
+  authStatus?: string
+  metadata?: Record<string, unknown>
+  request?: RequestLike
+}) {
+  await writeAuthLog({
+    userId: input.userId,
+    authType: input.authType,
+    authChannel: 'credentials',
+    authStatus: input.authStatus ?? 'success',
+    metadata: input.metadata,
+    request: input.request,
+  })
 }
 
 export { isTrustProxyEnabled }
