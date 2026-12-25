@@ -441,7 +441,7 @@ export default function ProfilePage() {
             className={cn(
               "px-4 py-2 rounded-md text-sm font-medium border transition-all",
               activeTab === 'works'
-                ? "bg-gradient-to-r from-[#32F08C] to-[#17D479] text-black font-bold border-transparent shadow-[0_0_12px_rgba(50,240,140,0.25)]"
+                ? "bg-green-400 text-black font-bold border-transparent shadow-[0_0_12px_rgba(50,240,140,0.25)]"
                 : "bg-muted text-muted-foreground border-border hover:bg-muted/80 hover:text-foreground"
             )}
           >
@@ -452,7 +452,7 @@ export default function ProfilePage() {
             className={cn(
               "px-4 py-2 rounded-md text-sm font-medium border transition-all",
               activeTab === 'liked'
-                ? "bg-gradient-to-r from-[#32F08C] to-[#17D479] text-black font-bold border-transparent shadow-[0_0_12px_rgba(50,240,140,0.25)]"
+                ? "bg-green-400 text-black font-bold border-transparent shadow-[0_0_12px_rgba(50,240,140,0.25)]"
                 : "bg-muted text-muted-foreground border-border hover:bg-muted/80 hover:text-foreground"
             )}
           >
@@ -463,7 +463,7 @@ export default function ProfilePage() {
             className={cn(
               "px-4 py-2 rounded-md text-sm font-medium border transition-all",
               activeTab === 'posters'
-                ? "bg-gradient-to-r from-[#32F08C] to-[#17D479] text-black font-bold border-transparent shadow-[0_0_12px_rgba(50,240,140,0.25)]"
+                ? "bg-green-400 text-black font-bold border-transparent shadow-[0_0_12px_rgba(50,240,140,0.25)]"
                 : "bg-muted text-muted-foreground border-border hover:bg-muted/80 hover:text-foreground"
             )}
           >

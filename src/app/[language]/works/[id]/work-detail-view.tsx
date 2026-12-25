@@ -622,7 +622,7 @@ export function WorkDetailView() {
       'inline-flex items-center justify-center gap-2 rounded-full font-medium transition-all duration-300',
       layout === 'hero' ? 'px-5' : cn(sidebarActionBtnClass, 'hidden lg:inline-flex'),
       liked
-        ? 'bg-gradient-to-r from-green-500 to-green-600 text-white border-transparent shadow-[0_0_18px_rgba(50,240,140,0.35)] hover:from-green-500 hover:to-green-600'
+        ? 'bg-green-500 text-white border-transparent shadow-[0_0_18px_rgba(50,240,140,0.35)] hover:bg-green-600'
         : 'bg-muted/60 text-foreground border border-border hover:bg-muted hover:border-green-500/40 shadow-none'
     );
 
@@ -1079,7 +1079,7 @@ export function WorkDetailView() {
                   {isShareGenerating ? (
                     <>
                       <div className="w-48 h-1.5 rounded-full bg-muted overflow-hidden">
-                        <div className="h-full bg-gradient-to-r from-green-500 to-green-400 rounded-full animate-[shareProgress_2s_ease-in-out_infinite]" style={{ width: '60%' }} />
+                        <div className="h-full bg-green-400 rounded-full animate-[shareProgress_2s_ease-in-out_infinite]" style={{ width: '60%' }} />
                       </div>
                       <span className="text-xs">{t('shareGenerating')}</span>
                     </>

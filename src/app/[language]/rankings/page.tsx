@@ -418,7 +418,7 @@ export default function RankingsPage() {
             className={cn(
               "flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-medium border transition-all",
               mainTab === key
-                ? "bg-gradient-to-r from-[#32F08C] to-[#17D479] text-black font-bold border-transparent shadow-[0_0_12px_rgba(50,240,140,0.25)]"
+                ? "bg-green-400 text-black font-bold border-transparent shadow-[0_0_12px_rgba(50,240,140,0.25)]"
                 : "bg-muted text-muted-foreground border-border hover:bg-muted hover:text-foreground"
             )}
           >
@@ -507,7 +507,7 @@ export default function RankingsPage() {
                     {/* Progress bar */}
                     <div className="mt-2 h-1.5 rounded-full bg-muted overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#32F08C] to-[#17D479] transition-all duration-500 progress-glow"
+                        className="h-full rounded-full bg-green-400 transition-all duration-500 progress-glow"
                         style={{ width: `${barPercent}%` }}
                       />
                     </div>

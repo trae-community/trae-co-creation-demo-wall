@@ -27,7 +27,7 @@ export default function NotificationsPage() {
         <p className="text-muted-foreground mb-6">{t('loginRequired')}</p>
         <Link
           href="/sign-in"
-          className="inline-flex px-5 py-2.5 rounded-md bg-gradient-to-r from-[#32F08C] to-[#17D479] text-black font-semibold"
+          className="inline-flex px-5 py-2.5 rounded-md bg-green-400 text-black font-semibold"
         >
           {t('goSignIn')}
         </Link>

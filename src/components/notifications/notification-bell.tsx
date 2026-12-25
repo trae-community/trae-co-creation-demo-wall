@@ -48,7 +48,7 @@ export function NotificationBell() {
       <Bell className="w-4 h-4" />
       {count > 0 && (
         <span
-          className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-gradient-to-r from-[#32F08C] to-[#17D479] text-black text-[10px] font-bold flex items-center justify-center shadow-[0_0_8px_rgba(50,240,140,0.4)]"
+          className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-green-400 text-black text-[10px] font-bold flex items-center justify-center shadow-[0_0_8px_rgba(50,240,140,0.4)]"
         >
           {display}
         </span>
