@@ -8,6 +8,7 @@
     "postinstall": "prisma generate",
     "start": "next start",
     "lint": "eslint .",
+    "test:cover-proxy": "node --import tsx --test test/cover-proxy.test.ts",
     "seed": "tsx prisma/seed.ts",
     "test:docker-deps": "node --test test/docker-native-deps.test.mjs",
     "test:docker-runtime": "node --test test/docker-runtime-startup.test.mjs",
